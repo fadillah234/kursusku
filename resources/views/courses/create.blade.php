@@ -9,7 +9,7 @@
         <a href="{{ route('courses.index') }}" class="btn btn-outline-secondary">Kembali</a>
     </div>
 
-    <form action="{{ route('courses.store') }}" method="POST" class="card shadow-sm" novalidate>
+    <form action="{{ route('courses.store') }}" method="POST" class="card shadow-sm" novalidaste>
         @csrf
 
         <div class="card-body">

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -31,7 +30,7 @@
 
 .course-heading p {
     color: #64748b;
-    line-height: 1.7;
+    line-height: 1.6;
 }
 
 .course-list {

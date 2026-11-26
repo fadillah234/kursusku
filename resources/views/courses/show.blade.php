@@ -14,7 +14,7 @@
             <p class="text-muted mb-0">{{ $course->code }} - {{ $course->name }}</p>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('courses.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            <a href="{{ route('courses.index') }}" class="btn btn-outline-seconsary">Kembali</a>
             <a href="{{ route('courses.edit', $course) }}" class="btn btn-primary">Edit</a>
         </div>
     </div>
