@@ -2,55 +2,37 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreCourseRequest;
-use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Http\Request;
 
 class CourseController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $courses = Course::latest()->get();
+        $search = trim((string) $request->query('q', ''));
+        $status = trim((string) $request->query('status', ''));
 
-        return view('courses.index', compact('courses'));
-    }
+        $allowedStatuses = ['open', 'closed', 'draft'];
 
-    public function create()
-    {
-        return view('courses.create');
-    }
+        $courses = Course::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('code', 'like', "%{$search}%")
+                      ->orWhere('name', 'like', "%{$search}%");
+                });
+            })
+            ->when(
+                in_array($status, $allowedStatuses, true),
+                fn ($query) => $query->where('status', $status)
+            )
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
 
-    public function store(StoreCourseRequest $request)
-    {
-        Course::create($request->validated());
+        if ($request->boolean('partial')) {
+            return view('courses._results', compact('courses'));
+        }
 
-        return to_route('courses.index')
-            ->with('success', 'Kursus berhasil ditambahkan.');
-    }
-
-    public function show(Course $course)
-    {
-        return view('courses.show', compact('course'));
-    }
-
-    public function edit(Course $course)
-    {
-        return view('courses.edit', compact('course'));
-    }
-
-    public function update(UpdateCourseRequest $request, Course $course)
-    {
-        $course->update($request->validated());
-
-        return to_route('courses.show', $course)
-            ->with('success', 'Kursus berhasil diperbarui.');
-    }
-
-    public function destroy(Course $course)
-    {
-        $course->delete();
-
-        return to_route('courses.index')
-            ->with('success', 'Kursus berhasil dihapus.');
+        return view('courses.index', compact('courses', 'search', 'status'));
     }
 }

@@ -1,145 +1,96 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Kursus')
-
 @section('content')
-
 <div class="container py-4">
+    <h1 class="mb-3">Daftar Course</h1>
 
-    {{-- Header halaman --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2>Daftar Kursus</h2>
-            <p class="text-muted mb-0">
-                Kelola data kursus yang tersedia.
-            </p>
+    {{-- GET adalah baseline dan tetap berfungsi tanpa JavaScript. --}}
+    <form method="GET" action="{{ route('courses.index') }}" class="row g-2 mb-3">
+        <div class="col-md-6">
+            <label for="live-search" class="form-label">Cari kursus</label>
+            <input
+                id="live-search"
+                type="search"
+                name="q"
+                value="{{ $search }}"
+                class="form-control"
+                placeholder="Cari kode atau nama kursus"
+            >
         </div>
 
-        <a href="{{ route('courses.create') }}" class="btn btn-primary">
-            + Tambah Kursus
-        </a>
-    </div>
-
-    {{-- Pesan berhasil --}}
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">
-            {{ session('success') }}
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
-            </button>
-        </div>
-    @endif
-
-    {{-- Pesan error --}}
-    @if(session('error'))
-        <div class="alert alert-danger">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    {{-- Tabel daftar kursus --}}
-    <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">Data Kursus</h5>
+        <div class="col-md-3">
+            <label for="status-filter" class="form-label">Filter status</label>
+            <select id="status-filter" name="status" class="form-select">
+                <option value="">Semua status</option>
+                <option value="open" @selected($status === 'open')>Open</option>
+                <option value="closed" @selected($status === 'closed')>Closed</option>
+                <option value="draft" @selected($status === 'draft')>Draft</option>
+            </select>
         </div>
 
-        <div class="card-body table-responsive">
-
-            <table class="table table-bordered table-hover align-middle">
-
-                <thead class="table-primary">
-                    <tr>
-                        <th>No</th>
-                        <th>Kode</th>
-                        <th>Nama Kursus</th>
-                        <th>Biaya</th>
-                        <th>Kuota</th>
-                        <th>Status</th>
-                        <th style="min-width: 230px;">Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    @forelse($courses as $course)
-
-                        <tr>
-                            <td>{{ $loop->iteration }}</td>
-
-                            <td>{{ $course->code }}</td>
-
-                            <td>{{ $course->name }}</td>
-
-                            <td>
-                                Rp {{ number_format($course->fee, 0, ',', '.') }}
-                            </td>
-
-                            <td>{{ $course->quota }}</td>
-
-                            <td>
-                                @if($course->status == 'open')
-                                    <span class="badge bg-success">Open</span>
-                                @elseif($course->status == 'closed')
-                                    <span class="badge bg-danger">Closed</span>
-                                @else
-                                    <span class="badge bg-secondary">Draft</span>
-                                @endif
-                            </td>
-
-                            {{-- Tombol aksi --}}
-                            <td>
-
-                                {{-- Detail --}}
-                                <a href="{{ route('courses.show', $course) }}"
-                                   class="btn btn-info btn-sm text-white mb-1">
-                                    Detail
-                                </a>
-
-                                {{-- Edit --}}
-                                <a href="{{ route('courses.edit', $course) }}"
-                                   class="btn btn-warning btn-sm mb-1">
-                                    Edit
-                                </a>
-
-                                {{-- Hapus --}}
-                                <form action="{{ route('courses.destroy', $course) }}"
-                                      method="POST"
-                                      class="d-inline"
-                                      onsubmit="return confirm('Yakin ingin menghapus kursus ini?')">
-
-                                    @csrf
-                                    @method('DELETE')
-
-                                    <button type="submit"
-                                            class="btn btn-danger btn-sm mb-1">
-                                        Hapus
-                                    </button>
-
-                                </form>
-
-                            </td>
-                        </tr>
-
-                    @empty
-
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">
-                                Belum ada data kursus.
-                            </td>
-                        </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
-
+        <div class="col-md-3 d-flex align-items-end gap-2">
+            <button type="submit" class="btn btn-primary">Cari</button>
+            <a href="{{ route('courses.index') }}" class="btn btn-outline-secondary">Reset</a>
         </div>
-    </div>
+    </form>
 
+    <div id="course-status-message" class="small text-muted mb-2" aria-live="polite"></div>
+
+    @include('courses._results')
 </div>
-
 @endsection
+
+@push('scripts')
+<script>
+$(function () {
+    let searchTimer = null;
+    const indexUrl = @json(route('courses.index'));
+
+    function loadCourses(url = indexUrl) {
+        const q = $('#live-search').val();
+        const status = $('#status-filter').val();
+
+        $('#course-status-message').text('Memuat data...');
+
+        $.get(url, { q: q, status: status, partial: 1 })
+            .done(function (html) {
+                $('#course-results').replaceWith(html);
+                $('#course-status-message').text('');
+
+                const params = new URLSearchParams();
+                if (q) params.set('q', q);
+                if (status) params.set('status', status);
+                const query = params.toString();
+                window.history.replaceState(
+                    {},
+                    '',
+                    indexUrl + (query ? '?' + query : '')
+                );
+            })
+            .fail(function () {
+                $('#course-status-message').text(
+                    'Gagal memuat hasil. Silakan gunakan tombol Cari.'
+                );
+            });
+    }
+
+    // Debounce 300 ms agar request tidak dikirim pada setiap ketikan.
+    $(document).on('input', '#live-search', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+            loadCourses();
+        }, 300);
+    });
+
+    $(document).on('change', '#status-filter', function () {
+        loadCourses();
+    });
+
+    // Event delegation tetap bekerja setelah partial diganti oleh Ajax.
+    $(document).on('click', '#course-results .pagination a', function (event) {
+        event.preventDefault();
+        loadCourses($(this).attr('href'));
+    });
+});
+</script>
+@endpush
