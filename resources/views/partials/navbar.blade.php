@@ -1,30 +1,25 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container">
-        <a class="navbar-brand" href="{{ route('home') }}">KursusKu</a>
+        <a class="navbar-brand" href="{{ route('courses.index') }}">KursusKu</a>
 
-        <button
-            class="navbar-toggler"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarMenu"
-            aria-controls="navbarMenu"
-            aria-expanded="false"
-            aria-label="Buka navigasi"
-        >
-            <span class="navbar-toggler-icon"></span>
-        </button>
+        <div class="navbar-nav me-auto">
+            <a class="nav-link" href="{{ route('courses.index') }}">Courses</a>
+            @auth
+                <a class="nav-link" href="{{ route('dashboard') }}">Dashboard</a>
+                <a class="nav-link" href="{{ route('profile') }}">Profil Saya</a>
+            @endauth
+        </div>
 
-        <div class="collapse navbar-collapse" id="navbarMenu">
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('home') }}">Beranda</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('enrollments.create') }}">
-                        Pendaftaran
-                    </a>
-                </li>
-            </ul>
+        <div class="d-flex align-items-center gap-2">
+            @auth
+                <span class="text-light small me-2">{{ auth()->user()->name }}</span>
+                <form method="POST" action="{{ route('logout') }}" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="btn btn-primary btn-sm">Login</a>
+            @endauth
         </div>
     </div>
 </nav>

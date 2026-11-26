@@ -1,52 +1,46 @@
 <?php
 
-use App\Http\Controllers\CourseController;
-use App\Http\Controllers\EnrollmentController;
-use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 
-Route::get('/', [HomeController::class, 'index'])->name('home');
+// BERANDA
+Route::view('/', 'home')->name('home');
 
-// Pertemuan 9: formulir pendaftaran lama (validasi + Ajax)
-Route::get('/pendaftaran', function () {
-    return view('pendaftaran.create');
-})->name('pendaftaran.create');
+// DAFTAR COURSE
+// Sesuaikan dengan route course yang sudah ada di project Anda.
+Route::view('/courses', 'courses.index')->name('courses.index');
 
-Route::post('/pendaftaran/preview', function (\Illuminate\Http\Request $request) {
-    $validated = $request->validate([
-        'name' => ['required', 'string', 'max:255'],
-        'email' => ['required', 'email'],
-        'course_id' => ['required', 'in:web,design,data'],
-    ]);
+// LOGIN DAN FORGOT PASSWORD
+Route::middleware('guest')->group(function () {
 
-    return redirect()
-        ->route('pendaftaran.create')
-        ->with('success', 'Validasi berhasil. Formulir pendaftaran siap diperiksa.');
-})->name('pendaftaran.preview');
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
 
-// Data ketersediaan kursus untuk Ajax
-Route::get('/courses/{course}/availability', function (string $course) {
-    $availability = [
-        'web' => 12,
-        'design' => 8,
-        'data' => 5,
-    ];
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login.process');
 
-    if (!array_key_exists($course, $availability)) {
-        return response()->json([
-            'message' => 'Kursus tidak ditemukan.',
-        ], 404);
-    }
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])
+        ->name('password.request');
 
-    return response()->json([
-        'course' => $course,
-        'remaining' => $availability[$course],
-    ]);
-})->name('courses.availability');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])
+        ->name('password.email');
 
-// Route CRUD Kursus
-Route::resource('courses', CourseController::class);
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])
+        ->name('password.reset');
 
-// Pertemuan 12: enrollment relasional
-Route::resource('enrollments', EnrollmentController::class)
-    ->only(['index', 'create', 'store']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+        ->name('password.update');
+});
+
+// HALAMAN SETELAH LOGIN
+Route::middleware('auth')->group(function () {
+
+    Route::get('/dashboard', [AuthController::class, 'dashboard'])
+        ->name('dashboard');
+
+    Route::get('/profile', [AuthController::class, 'profile'])
+        ->name('profile');
+
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+});
